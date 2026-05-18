@@ -1,0 +1,5 @@
+.DS_Store
+.claude/
+.dolt/
+.beads-credential-key
+*.db

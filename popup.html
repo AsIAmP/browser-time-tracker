@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tijdregistratie</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      color: #1a1a1a;
+      width: 380px;
+      background: #fff;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #2563eb;
+      color: white;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 14px; font-weight: 600; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-export {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .btn-export:hover { background: rgba(255,255,255,0.3); }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f9fafb;
+    }
+    .tab {
+      flex: 1;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      color: #6b7280;
+      border-bottom: 2px solid transparent;
+      transition: all 0.1s;
+    }
+    .tab.active { color: #2563eb; border-bottom-color: #2563eb; background: white; }
+    .tab-badge {
+      display: inline-block;
+      background: #ef4444;
+      color: white;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 9999px;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+
+    /* ── Tabpanelen ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .section { padding: 12px 14px; border-bottom: 1px solid #e5e7eb; }
+    .section:last-child { border-bottom: none; }
+
+    .label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+      margin-bottom: 5px;
+    }
+
+    /* ── Actieve tab ── */
+    .active-title { font-size: 12px; color: #374151; word-break: break-all; line-height: 1.4; }
+    .active-url { font-size: 10px; color: #9ca3af; word-break: break-all; margin-top: 2px; }
+    .active-meta { display: flex; gap: 10px; margin-top: 7px; align-items: center; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-orange { background: #fef3c7; color: #92400e; }
+    .badge-gray { background: #f3f4f6; color: #6b7280; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .duration { font-size: 14px; font-weight: 700; color: #2563eb; }
+
+    /* ── Review ── */
+    .review-item {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
+    .item-title { font-weight: 500; margin-bottom: 2px; word-break: break-all; }
+    .item-meta { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+    .item-url { font-size: 10px; color: #9ca3af; word-break: break-all; margin-bottom: 6px; }
+    .item-actions { display: flex; gap: 6px; align-items: center; }
+
+    select {
+      flex: 1;
+      padding: 4px 6px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 12px;
+      background: white;
+    }
+
+    button {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      border: none;
+      white-space: nowrap;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary { background: #f3f4f6; color: #374151; }
+    .btn-secondary:hover { background: #e5e7eb; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* ── Filters ── */
+    .filter-add { display: flex; gap: 6px; margin-bottom: 10px; }
+    .filter-add input {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .filter-list { max-height: 200px; overflow-y: auto; }
+    .filter-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+    }
+    .filter-item .filter-pattern { font-size: 12px; word-break: break-all; flex: 1; margin-right: 8px; }
+    .btn-remove {
+      background: none;
+      border: none;
+      color: #ef4444;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+    .btn-remove:hover { color: #b91c1c; }
+    .filter-hint { font-size: 10px; color: #9ca3af; margin-top: 8px; line-height: 1.5; }
+
+    /* ── Klanten ── */
+    .client-add { display: flex; gap: 6px; margin-bottom: 10px; }
+    .client-add input {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    .client-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .client-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .client-chip .btn-remove { color: #3b82f6; font-size: 12px; }
+
+    /* ── Export ── */
+    .export-meta { font-size: 11px; color: #6b7280; margin-bottom: 10px; line-height: 1.6; }
+    .export-date-row { display: flex; gap: 6px; align-items: center; }
+    .badge { cursor: pointer; }
+    .client-dropdown {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      background: white;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      z-index: 999;
+      max-height: 330px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .client-dropdown div {
+      padding: 7px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      color: #374151;
+    }
+    .client-dropdown div:hover { background: #eff6ff; color: #2563eb; }
+
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; }
+    .toggle-row label:first-child { font-size: 12px; color: #374151; }
+    .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: #d1d5db; border-radius: 20px; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .slider:before {
+      content: ""; position: absolute;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: white; left: 3px; top: 3px;
+      transition: transform 0.2s;
+    }
+    .switch input:checked + .slider { background: #2563eb; }
+    .switch input:checked + .slider:before { transform: translateX(16px); }
+
+    .opmerking-row { display: flex; gap: 6px; }
+    .opmerking-row input {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .export-date-row input[type="date"] {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    /* ── Feedback ── */
+    #toast {
+      position: fixed;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      background: #1f2937;
+      color: white;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+      z-index: 100;
+    }
+
+    .empty-state { text-align: center; color: #9ca3af; font-size: 12px; padding: 10px 0; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Tijdregistratie</h1>
+      <span style="font-size:10px;opacity:0.6">v2.15.30</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-export" id="btn-refresh" title="Vernieuwen">↺</button>
+      <button class="btn-export" id="btn-export-now">Exporteer vandaag</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="actief">Actief</div>
+    <div class="tab" data-tab="review">Review <span class="tab-badge" id="review-badge" style="display:none"></span></div>
+    <div class="tab" data-tab="filters">Filters</div>
+    <div class="tab" data-tab="klanten">Klanten</div>
+    <div class="tab" data-tab="export">Export</div>
+  </div>
+
+  <!-- Tab: Actief -->
+  <div class="panel active" id="panel-actief">
+    <div class="section">
+      <div class="label">Huidige tab</div>
+      <div class="active-title" id="active-title">—</div>
+      <div class="active-url" id="active-url"></div>
+      <div class="active-meta">
+        <span id="active-client" class="badge badge-gray">—</span>
+        <span id="active-idle" class="badge badge-red" style="display:none">inactief</span>
+        <span id="active-duration" class="duration">0:00</span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="label">Venster</div>
+      <div class="active-meta">
+        <span id="window-client" class="badge badge-gray" title="Klik om klantcode voor dit venster in te stellen" style="cursor:pointer">—</span>
+        <span id="window-hint" style="font-size:11px;color:#9ca3af">geen koppeling</span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="label">Opmerking</div>
+      <div class="opmerking-row">
+        <input type="text" id="active-opmerking" placeholder="Optionele opmerking bij deze registratie…" />
+        <button class="btn-primary" id="btn-save-opmerking">Opslaan</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="label">Geboekt — vandaag &amp; gisteren</div>
+      <div id="handmatig-list"><div class="empty-state">Geen boekingen</div></div>
+    </div>
+    <div class="section">
+      <div class="label">Handmatige boeking</div>
+      <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
+        <button type="button" id="manual-client-btn" style="flex:1;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;background:white;cursor:pointer;text-align:left;color:#9ca3af">— Klant —</button>
+        <span id="manual-day" style="font-size:11px;font-weight:600;color:#6b7280;min-width:16px;text-align:center"></span>
+        <input type="date" id="manual-date" style="flex:1;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px" />
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <input type="time" id="manual-start" step="360" style="flex:1;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px" />
+        <span style="align-self:center;color:#9ca3af;font-size:11px">–</span>
+        <input type="time" id="manual-end" step="360" style="flex:1;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px" />
+      </div>
+      <div class="opmerking-row">
+        <input type="text" id="manual-opmerking" placeholder="Opmerking…" />
+        <button class="btn-primary" id="btn-manual-save">Boeken</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="toggle-row">
+        <label for="toggle-overlay">Toon melding na tabwissel</label>
+        <label class="switch">
+          <input type="checkbox" id="toggle-overlay" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Review -->
+  <div class="panel" id="panel-review">
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div class="label" style="margin-bottom:0">Zonder klantcode</div>
+        <div style="display:flex;gap:4px">
+          <button id="sort-time" class="btn-primary" style="font-size:10px;padding:2px 8px">Tijd</button>
+          <button id="sort-title" class="btn-secondary" style="font-size:10px;padding:2px 8px">Titel</button>
+        </div>
+      </div>
+      <div id="review-list"><div class="empty-state">Niets te beoordelen</div></div>
+      <div id="combo-bar" style="display:none;padding-top:8px">
+        <button class="btn-primary" id="btn-combo" style="width:100%;font-size:12px">Comboboeking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Filters -->
+  <div class="panel" id="panel-filters">
+    <div class="section">
+      <div class="label">URL-filters</div>
+      <div class="filter-add">
+        <input type="text" id="filter-input" placeholder="bijv. mijn.bank.nl of /privé/" />
+        <button class="btn-primary" id="btn-add-filter">Toevoegen</button>
+      </div>
+      <div class="filter-list" id="filter-list"></div>
+      <div class="filter-hint">
+        Elke filter is een deelstring die vergeleken wordt met de volledige URL (hoofdletterongevoelig).<br>
+        Voorbeelden: <code>mijn.bank.nl</code> · <code>/prive/</code> · <code>login</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Klanten -->
+  <div class="panel" id="panel-klanten">
+    <div class="section">
+      <div class="label">Klantcodes</div>
+      <div class="client-add">
+        <input type="text" id="client-input" placeholder="bijv. OCA" maxlength="6" />
+        <button class="btn-primary" id="btn-add-client">Toevoegen</button>
+      </div>
+      <div class="client-list" id="client-list"></div>
+    </div>
+  </div>
+
+  <!-- Tab: Export -->
+  <div class="panel" id="panel-export">
+    <div class="section">
+      <div class="label">Laatste export</div>
+      <div class="export-meta" id="export-meta">Nog niet geëxporteerd</div>
+      <div class="label" style="margin-top:8px">Documentatie</div>
+      <button class="btn-secondary" id="btn-download-docs" style="font-size:12px;margin-bottom:10px">Download CSV_FORMAAT.md</button>
+      <div class="label" style="margin-top:0">Exporteer specifieke datum</div>
+      <div class="export-date-row">
+        <input type="date" id="export-date" />
+        <button class="btn-primary" id="btn-export-date">Exporteer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
